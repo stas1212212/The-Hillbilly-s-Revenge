@@ -19,9 +19,14 @@ var phase := 0.0
 
 func install(target: AnimatedSprite2D) -> bool:
 	var frames := SpriteFrames.new()
+	var gothic_available := true
+	for key: StringName in SHEETS:
+		if not ResourceLoader.exists("res://assets/characters/hero/motion_gothic/%s.svg" % key):
+			gothic_available = false
+			break
 	frames.remove_animation(&"default")
 	for key: StringName in SHEETS:
-		var source := "res://assets/characters/hero/motion/%s.png" % key
+		var source := ("res://assets/characters/hero/motion_gothic/%s.svg" if gothic_available else "res://assets/characters/hero/motion/%s.png") % key
 		if not ResourceLoader.exists(source):
 			return false
 		var texture := load(source) as Texture2D
