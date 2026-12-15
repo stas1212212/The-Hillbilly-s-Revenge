@@ -18,23 +18,31 @@ var phase := 0.0
 
 
 func install(target: AnimatedSprite2D) -> bool:
+	var frames := _load_sheets("res://assets/characters/hero/motion_gothic/", ".svg")
+	if frames == null:
+		frames = _load_sheets("res://assets/characters/hero/motion/", ".png")
+	if frames == null:
+		return false
+	sprite = target
+	sprite.sprite_frames = frames
+	sprite.offset = Vector2(0.0, TILE.y * 0.5 - FOOT_ROW)
+	sprite.play(&"idle")
+	return true
+
+
+func _load_sheets(directory: String, extension: String) -> SpriteFrames:
 	var frames := SpriteFrames.new()
-	var gothic_available := true
-	for key: StringName in SHEETS:
-		if not ResourceLoader.exists("res://assets/characters/hero/motion_gothic/%s.svg" % key):
-			gothic_available = false
-			break
 	frames.remove_animation(&"default")
 	for key: StringName in SHEETS:
-		var source := ("res://assets/characters/hero/motion_gothic/%s.svg" if gothic_available else "res://assets/characters/hero/motion/%s.png") % key
+		var source := directory + String(key) + extension
 		if not ResourceLoader.exists(source):
-			return false
+			return null
 		var texture := load(source) as Texture2D
 		var count: int = SHEETS[key][0]
 		var rows := ceili(float(count) / COLUMNS)
 		if texture == null or texture.get_size() != Vector2(COLUMNS * TILE.x, rows * TILE.y):
 			push_warning("Invalid Elian sheet: " + source)
-			return false
+			return null
 		frames.add_animation(key)
 		frames.set_animation_speed(key, SHEETS[key][1])
 		frames.set_animation_loop(key, key == &"idle" or STRIDE.has(key))
@@ -45,12 +53,7 @@ func install(target: AnimatedSprite2D) -> bool:
 			tile.region = Rect2(cell * TILE, TILE)
 			tile.filter_clip = true
 			frames.add_frame(key, tile)
-
-	sprite = target
-	sprite.sprite_frames = frames
-	sprite.offset = Vector2(0.0, TILE.y * 0.5 - FOOT_ROW)
-	sprite.play(&"idle")
-	return true
+	return frames
 
 
 func update(state: StringName, travel: float, vertical: float, takeoff_speed: float) -> void:
