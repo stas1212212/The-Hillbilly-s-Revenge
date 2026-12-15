@@ -1,9 +1,8 @@
 extends CharacterBody2D
 ## Элиан: движение, прыжок, комбо из трёх ударов, урон и отбрасывание.
 ##
-## Анимация использует цельные кадры AnimatedSprite2D: чистый idle-атлас,
-## существующие циклы ходьбы/бега и покадровые состояния. Персонаж не
-## разрезается на части и не деформируется процедурным ригом.
+## Анимация с единым масштабом и привязкой шага к расстоянию.
+## Прежние атласы доступны через отключение use_motion_sheets в инспекторе.
 
 signal health_changed(current: int, maximum: int)
 signal died
@@ -16,6 +15,7 @@ const HERO_LAYER: int = 8
 const COYOTE_TIME: float = 0.10
 const JUMP_BUFFER: float = 0.12
 
+@export var use_motion_sheets := true
 @export var move_speed: float = 235.0
 @export var run_speed: float = 340.0
 @export var jump_velocity: float = -620.0
@@ -41,6 +41,8 @@ var coyote_remaining: float = 0.0
 var jump_buffer_remaining: float = 0.0
 var facing: int = 1
 var dead: bool = false
+var motion := preload("res://scripts/visual/elian_motion.gd").new()
+var ground_height := 0.0
 var animation_clock: float = 0.0
 var foot_y: float = 47.0
 var refined_idle_loaded: bool = false
@@ -61,18 +63,20 @@ func _ready() -> void:
 	if capsule != null:
 		foot_y = capsule.height * 0.5 + body_shape.position.y
 
-	# Возвращаем покадровые анимации, которые использовались до процедурного рига.
-	_load_optional_sprite_strips()
-	_load_refined_idle_frames()
-	_load_idle_60_frames()
-	_load_idle_25_frames()
-	_load_walk_16_frames()
+	ground_height = global_position.y + foot_y
+	if not use_motion_sheets or not motion.install(art):
+		motion = null
+		_load_optional_sprite_strips()
+		_load_refined_idle_frames()
+		_load_idle_60_frames()
+		_load_idle_25_frames()
+		_load_walk_16_frames()
+		_apply_art_anchor()
 
 	art.centered = true
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	art.scale = Vector2(ART_SCALE, ART_SCALE)
 	art.position = Vector2(0.0, foot_y)
-	_apply_art_anchor()
 
 	_setup_demon_form_visual()
 	attack_box.monitoring = false
@@ -82,11 +86,21 @@ func _ready() -> void:
 	health_changed.emit(health, max_health)
 
 
+func _draw() -> void:
+	# Soft contact shadow on the level road, independent of the cape and jump.
+	var lift := clampf((ground_height - global_position.y - foot_y) / 145.0, 0.0, 1.0)
+	var width := lerpf(51.0, 35.0, lift)
+	draw_set_transform(Vector2(-6.0, ground_height - global_position.y), 0.0, Vector2(width, 6.0))
+	for i in range(5):
+		draw_circle(Vector2.ZERO, 1.0 - 0.15 * i, Color(0.09, 0.035, 0.06, 0.15 - 0.09 * lift))
+
+
 func is_dead() -> bool:
 	return dead
 
 
 func _physics_process(delta: float) -> void:
+	queue_redraw()
 	animation_clock += delta
 	invulnerable_remaining = maxf(0.0, invulnerable_remaining - delta)
 	hurt_remaining = maxf(0.0, hurt_remaining - delta)
@@ -150,6 +164,8 @@ func _physics_process(delta: float) -> void:
 				queued_attack = false
 
 	move_and_slide()
+	if is_on_floor():
+		ground_height = global_position.y + foot_y
 	_update_animation(axis, sprinting)
 	if attack_box.monitoring:
 		for area in attack_box.get_overlapping_areas():
@@ -264,8 +280,12 @@ func _update_animation(axis: float, sprinting: bool) -> void:
 		state = "attack_" + str(combo)
 	elif not is_on_floor():
 		state = "jump" if velocity.y < 0.0 else "fall"
-	elif absf(axis) > 0.01:
+	elif absf(axis) > 0.01 and absf(get_position_delta().x) > 0.001:
 		state = "run" if sprinting else "walk"
+
+	if motion:
+		motion.update(state, get_position_delta().x, velocity.y, jump_velocity)
+		return
 
 	_play_if_available(state)
 	if state.begins_with("attack_"):

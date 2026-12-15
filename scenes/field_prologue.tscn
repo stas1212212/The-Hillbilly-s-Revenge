@@ -2,15 +2,99 @@
 
 [ext_resource type="Texture2D" uid="uid://dmyw772o1qt3l" path="res://assets/backgrounds/field_prologue_bg.png" id="1"]
 [ext_resource type="Script" uid="uid://cp8jlmvajej2u" path="res://scripts/actors/hero_controller.gd" id="2"]
+[ext_resource type="Texture2D" uid="uid://dki4qlye55ugb" path="res://assets/characters/hero/hero_idle.png" id="3"]
 [ext_resource type="Script" uid="uid://d1aom3vn665kh" path="res://scripts/camera/hero_follow_camera.gd" id="4"]
-[ext_resource type="SpriteFrames" path="res://assets/characters/elian/idle/Elian_Idle_30fps.tres" id="4_m12ei"]
-[ext_resource type="Script" uid="uid://dvb0gkchavqic" path="res://scripts/levels/field_prologue.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/levels/field_prologue.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/levels/field_backdrop.gd" id="6_backdrop"]
 
 [sub_resource type="RectangleShape2D" id="ground_shape"]
 size = Vector2(2000, 96)
 
 [sub_resource type="RectangleShape2D" id="wall_shape"]
 size = Vector2(32, 820)
+
+[sub_resource type="SpriteFrames" id="hero_frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"attack_1",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"attack_2",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"attack_3",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"fall",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 0,
+"name": &"jump",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 12.0
+}]
 
 [sub_resource type="CapsuleShape2D" id="hurt_shape"]
 radius = 22.0
@@ -27,6 +111,7 @@ height = 190.0
 script = ExtResource("5")
 
 [node name="Background" type="Sprite2D" parent="." unique_id=380382075]
+script = ExtResource("6_backdrop")
 position = Vector2(1000, 325)
 scale = Vector2(1.1961722, 1.1961722)
 texture = ExtResource("1")
@@ -53,14 +138,12 @@ shape = SubResource("wall_shape")
 position = Vector2(430, 555)
 script = ExtResource("2")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Hero" unique_id=1431860160]
-position = Vector2(0, 1.75)
-scale = Vector2(0.8, 0.52564114)
-sprite_frames = ExtResource("4_m12ei")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Hero" unique_id=367437993]
+position = Vector2(0, 95)
+scale = Vector2(0.8, 0.8)
+sprite_frames = SubResource("hero_frames")
 animation = &"idle"
-frame_progress = 0.5518204
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Hero" unique_id=359453580]
+autoplay = "idle"
 
 [node name="Hurtbox" type="Area2D" parent="Hero" unique_id=330558713]
 collision_layer = 0
@@ -88,10 +171,11 @@ limit_left = 0
 limit_top = 0
 limit_right = 2000
 limit_bottom = 720
-limit_smoothed = true
-position_smoothing_enabled = true
-position_smoothing_speed = 4.5
+drag_horizontal_enabled = true
+drag_left_margin = 0.14
+drag_right_margin = 0.14
 script = ExtResource("4")
+look_ahead_distance = 0.0
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=693823565]
 

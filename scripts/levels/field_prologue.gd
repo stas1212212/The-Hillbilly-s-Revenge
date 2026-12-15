@@ -1,6 +1,8 @@
 extends Node2D
-## Поле у деревни: дорога с бандитами, лечилками и выходом в конце.
-## Цель: победить всех бандитов и дойти до правого края дороги.
+## Дорога в деревню. Включите combat_enabled в инспекторе до запуска,
+## чтобы вернуть бандитов, яблоки и запертые ворота.
+
+@export var combat_enabled := false
 
 const BanditScript := preload("res://scripts/enemies/field_bandit.gd")
 const PickupScript := preload("res://scripts/items/health_pickup.gd")
@@ -14,7 +16,10 @@ const PICKUP_SPAWNS: Array = [640.0, 1280.0, 1560.0]
 
 @onready var hero = $Hero
 @onready var hud: CanvasLayer = $CanvasLayer
+@onready var location: Label = $CanvasLayer/LocationLabel
+@onready var hint: Label = $CanvasLayer/HintLabel
 
+var caption_tween: Tween
 var remaining: int = 0
 var finished: bool = false
 var game_over: bool = false
@@ -34,9 +39,16 @@ const HP_BAR_WIDTH: float = 298.0
 
 func _ready() -> void:
 	hero.z_index = 2
+	var enemies := Node2D.new()
+	enemies.name = "Enemies"
+	add_child(enemies)
+	if not combat_enabled:
+		_setup_road()
+		return
+
 	_build_gate()
 	_build_hud()
-	_spawn_bandits()
+	_spawn_bandits(enemies)
 	_spawn_pickups()
 	hero.health_changed.connect(_on_hero_health_changed)
 	hero.died.connect(_on_hero_died)
@@ -46,6 +58,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not combat_enabled:
+		# Можно развернуться и продолжить прогулку даже после выхода к деревне.
+		if not finished and hero.global_position.x >= EXIT_X and hero.is_on_floor():
+			finished = true
+			_caption("ОКРАИНА ДЕРЕВНИ", "R — пройти снова     •     Esc — меню")
+		elif finished and hero.global_position.x < EXIT_X - 90.0:
+			finished = false
+			_fade_caption()
+		return
+
 	message_time = maxf(0.0, message_time - delta)
 	gate_message_cooldown = maxf(0.0, gate_message_cooldown - delta)
 	if message_label != null:
@@ -65,6 +87,33 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # ---------------------------------------------------------------- построение
+
+func _setup_road() -> void:
+	for label in [location, hint]:
+		label.add_theme_color_override("font_shadow_color", Color(0.08, 0.04, 0.03, 0.9))
+		label.add_theme_constant_override("shadow_offset_y", 2)
+		label.add_theme_constant_override("outline_size", 4)
+		label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.03, 0.65))
+	location.add_theme_color_override("font_color", Color("#ffdb9a"))
+	hint.add_theme_color_override("font_color", Color("#fff2da"))
+	_caption("К ДЕРЕВНЕ  →", "A / D — идти     •     Shift — бежать     •     Пробел — прыгать     •     Esc — меню")
+	_fade_caption(4.0)
+
+
+func _caption(title: String, controls: String) -> void:
+	if caption_tween:
+		caption_tween.kill()
+	location.text = title
+	hint.text = controls
+	location.modulate.a = 1.0
+	hint.modulate.a = 1.0
+
+
+func _fade_caption(delay := 0.0) -> void:
+	caption_tween = create_tween().set_parallel()
+	for label in [location, hint]:
+		caption_tween.tween_property(label, "modulate:a", 0.0, 0.8).set_delay(delay)
+
 
 func _build_gate() -> void:
 	var gate := StaticBody2D.new()
@@ -145,10 +194,7 @@ func _make_label(pos: Vector2, font_size: int) -> Label:
 	return label
 
 
-func _spawn_bandits() -> void:
-	var holder := Node2D.new()
-	holder.name = "Enemies"
-	add_child(holder)
+func _spawn_bandits(holder: Node2D) -> void:
 	for x in BANDIT_SPAWNS:
 		var bandit := CharacterBody2D.new()
 		bandit.set_script(BanditScript)

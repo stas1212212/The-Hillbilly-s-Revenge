@@ -4,3 +4,5 @@ export.cfg
 export_presets.cfg
 *.tmp
 .godot/
+
+/tools/elian/node_modules/

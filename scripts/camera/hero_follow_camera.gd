@@ -1,5 +1,5 @@
 extends Camera2D
-## Side-scrolling camera: smoothly follows the hero, with directional look-ahead.
+## Side-scrolling camera. The scene sets drag, smoothing and optional look-ahead.
 ## Camera2D's level limits keep the view inside the painted background.
 
 @export var look_ahead_distance: float = 130.0
@@ -11,10 +11,13 @@ extends Camera2D
 var target_look_ahead: float = 0.0
 
 func _ready() -> void:
-    position_smoothing_enabled = true
-    position_smoothing_speed = 4.5
-    limit_smoothed = true
+    # With drag margins the camera waits for the actor to cross the margin.
+    # Nothing keeps panning after the player releases the direction key.
+    set_physics_process(look_ahead_distance > 0.0)
     make_current()
+    # Clamp the first frame to the edge of the level.
+    reset_smoothing()
+    force_update_scroll()
 
 func _physics_process(delta: float) -> void:
     if hero == null:

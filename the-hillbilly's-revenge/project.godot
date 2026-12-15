@@ -23,3 +23,7 @@ config/icon="res://icon.svg"
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
+
+[display]
+
+window/stretch/mode="canvas_items"
